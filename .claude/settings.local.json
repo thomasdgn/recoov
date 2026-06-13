@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm --version)",
+      "Bash(npx --yes create-next-app@latest . --typescript --tailwind --eslint --app --no-src-dir --import-alias \"@/*\" --use-npm --no-turbopack --yes)",
+      "Bash(mv CLAUDE.md ../_CLAUDE_tmp.md)",
+      "Bash(mv ../_CLAUDE_tmp.md CLAUDE.md)"
+    ]
+  }
+}
