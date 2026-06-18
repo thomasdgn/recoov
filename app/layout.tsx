@@ -23,13 +23,17 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Mode démo : bandeau « aucun envoi réel » visible par défaut.
+  // Désactivable explicitement via DEMO_MODE=false.
+  const demoMode = process.env.DEMO_MODE !== "false";
+
   return (
     <html
       lang="fr"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <AppShell>{children}</AppShell>
+        <AppShell demoMode={demoMode}>{children}</AppShell>
       </body>
     </html>
   );

@@ -35,13 +35,19 @@ function DemoBanner() {
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  demoMode = true,
+}: {
+  children: React.ReactNode;
+  demoMode?: boolean;
+}) {
   const pathname = usePathname();
   const isLanding = pathname === "/";
 
   return (
     <div className="flex min-h-screen flex-col">
-      <DemoBanner />
+      {demoMode && <DemoBanner />}
       <div className="flex flex-1">
         {!isLanding && (
           <aside className="bg-sidebar text-sidebar-foreground hidden w-60 shrink-0 flex-col border-r md:flex">
