@@ -157,6 +157,9 @@ export default async function DashboardPage() {
         <Link href="/invoices" className="text-primary text-sm hover:underline">
           → Toutes les factures
         </Link>
+        <Link href="/demo" className="text-primary text-sm hover:underline">
+          → Parcours guidé
+        </Link>
       </div>
     </div>
   );

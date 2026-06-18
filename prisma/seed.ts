@@ -5,6 +5,7 @@ import {
   InvoiceStatus,
   ReminderChannel,
   ReminderTone,
+  ReminderEventStatus,
   CsvImportStatus,
   SensitiveAccountLevel,
   PaymentPromiseStatus,
@@ -42,7 +43,7 @@ async function main() {
   const org = await prisma.organization.create({
     data: {
       id: DEMO_ORG_ID,
-      name: "Recoov Demo",
+      name: "Métallerie Dupont (démo)",
       siren: "900123456",
       dsoTargetDays: 45,
       channelsMode: "sandbox",
@@ -76,13 +77,13 @@ async function main() {
   const debtorB = await prisma.debtorCompany.create({
     data: {
       organizationId: org.id,
-      name: "Boulangerie Petit & Fils",
+      name: "Charpentes Petit & Fils",
       siret: "44455566600025",
-      email: "contact@petit-fils.fr",
+      email: "compta@charpentes-petit.fr",
       phone: "+33198765432",
-      addressLine: "5 avenue de la Gare",
-      postalCode: "69002",
-      city: "Lyon",
+      addressLine: "5 zone artisanale des Chênes",
+      postalCode: "69200",
+      city: "Vénissieux",
     },
   });
 
@@ -172,7 +173,7 @@ async function main() {
   }
 
   // --- Scénario standard de relance (4 paliers) ---
-  await prisma.reminderScenario.create({
+  const scenario = await prisma.reminderScenario.create({
     data: {
       organizationId: org.id,
       name: "Scénario standard",
@@ -187,6 +188,74 @@ async function main() {
           { order: 4, offsetDays: 45, channel: ReminderChannel.lrar, tone: ReminderTone.formal, label: "LRAR simulée J+45", templateKey: "reminder_lrar", isStrongAction: true },
         ],
       },
+    },
+    include: { steps: true },
+  });
+  const stepJ1 = scenario.steps.find((s) => s.order === 1)!;
+
+  // --- Relances historisées (toutes simulées) pour raconter une histoire ---
+  const [invA, invB, invSensitive] = await Promise.all([
+    prisma.invoice.findFirstOrThrow({ where: { organizationId: org.id, reference: "INV-2026-001" } }),
+    prisma.invoice.findFirstOrThrow({ where: { organizationId: org.id, reference: "INV-2026-003" } }),
+    prisma.invoice.findFirstOrThrow({ where: { organizationId: org.id, reference: "INV-2026-009" } }),
+  ]);
+
+  const plusOneDay = (d: Date) => new Date(d.getTime() + 24 * 60 * 60 * 1000);
+
+  // Deux relances amiables J+1 envoyées (simulées) sur des factures non sensibles.
+  for (const inv of [invA, invB]) {
+    await prisma.reminderEvent.create({
+      data: {
+        organizationId: org.id,
+        invoiceId: inv.id,
+        scenarioId: scenario.id,
+        stepId: stepJ1.id,
+        channel: ReminderChannel.email,
+        tone: ReminderTone.friendly,
+        status: ReminderEventStatus.sent,
+        scheduledFor: plusOneDay(inv.dueDate),
+        sentAt: new Date(),
+        simulated: true,
+        providerRef: `mock-email-seed-${inv.reference}`,
+        payloadPreview: { channel: "email", note: "Envoi simulé (sandbox)" },
+      },
+    });
+    await prisma.invoice.update({ where: { id: inv.id }, data: { status: InvoiceStatus.in_reminder } });
+    await prisma.activityLog.create({
+      data: {
+        organizationId: org.id,
+        actorType: ActivityActorType.system,
+        entityType: "REMINDER",
+        entityId: inv.id,
+        action: "REMINDER_SENT",
+        metadata: { invoiceReference: inv.reference, channel: "email", simulated: true },
+      },
+    });
+  }
+
+  // Une relance bloquée en validation humaine : compte sensible (Garnier, 15 000 €).
+  await prisma.reminderEvent.create({
+    data: {
+      organizationId: org.id,
+      invoiceId: invSensitive.id,
+      scenarioId: scenario.id,
+      stepId: stepJ1.id,
+      channel: ReminderChannel.email,
+      tone: ReminderTone.friendly,
+      status: ReminderEventStatus.awaiting_validation,
+      scheduledFor: plusOneDay(invSensitive.dueDate),
+      skipReason: "INVOICE_SENSITIVE",
+      payloadPreview: { channel: "email", note: "En attente de validation humaine" },
+    },
+  });
+  await prisma.activityLog.create({
+    data: {
+      organizationId: org.id,
+      actorType: ActivityActorType.system,
+      entityType: "REMINDER",
+      entityId: invSensitive.id,
+      action: "REMINDER_HELD",
+      metadata: { invoiceReference: invSensitive.reference, reason: "INVOICE_SENSITIVE" },
     },
   });
 
@@ -222,9 +291,10 @@ async function main() {
 
   console.log("✅ Seed terminé :");
   console.log(`   - 1 organisation (${org.name})`);
-  console.log("   - 1 utilisateur, 3 débiteurs (dont 1 compte sensible)");
+  console.log("   - 1 utilisateur, 3 débiteurs BTP/industriels (dont 1 compte sensible)");
   console.log("   - 10 factures (dont des factures en retard et 2 > 10 000 €)");
   console.log("   - 1 scénario standard (4 paliers)");
+  console.log("   - 2 relances envoyées (simulées) + 1 relance à valider (compte sensible)");
 }
 
 main()

@@ -9,14 +9,14 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: recoov
-      POSTGRES_PASSWORD: recoov
-      POSTGRES_DB: recoov
+      POSTGRES_PASSWORD: recoov_dev
+      POSTGRES_DB: recoov_dev
     ports:
       - "5432:5432"
     volumes:
       - recoov_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U recoov -d recoov"]
+      test: ["CMD-SHELL", "pg_isready -U recoov -d recoov_dev"]
       interval: 5s
       timeout: 5s
       retries: 10
