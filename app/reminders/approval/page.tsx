@@ -34,7 +34,7 @@ export default async function ReminderApprovalPage() {
     <div className="mx-auto max-w-6xl space-y-6 p-6">
       <PageHeader
         title="Relances à valider"
-        description="Relances bloquées en validation humaine (compte sensible ou montant > 10 000 €). Mode sandbox : aucun message réel n'est envoyé."
+        description="Relances bloquées : comptes sensibles (toute action) ou relances fortes > 10 000 € (LRAR, escalade). Mode sandbox : aucun message réel n'est envoyé."
         actions={<RunEngineButton />}
       />
 

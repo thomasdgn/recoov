@@ -45,7 +45,7 @@ Vérifier le bandeau **« Mode démo — aucun envoi réel »** en haut de l'éc
 5. **Relances à valider** (`/reminders/approval`)
    - 1 relance en attente : **Construction Garnier, 15 000 €** — bloquée car **compte sensible**.
    - Cliquer **« Lancer le moteur »** → de nouvelles relances dues sont générées
-     (envoyées simulées, ou mises en validation pour les comptes sensibles / > 10 000 €).
+     (envoyées simulées, ou mises en validation pour les comptes sensibles ou les relances fortes > 10 000 €).
    - Cliquer **« Valider la relance »** → l'envoi (simulé) part, la facture avance.
    - Pointer la console du serveur : `[EmailService][SANDBOX] … (aucun envoi réel)`.
 

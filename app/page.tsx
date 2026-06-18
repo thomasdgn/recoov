@@ -17,7 +17,7 @@ const FEATURES = [
   { icon: Upload, title: "Import CSV d'encours", desc: "Importez vos factures clients en quelques secondes, validation ligne par ligne." },
   { icon: FileText, title: "Débiteurs & factures", desc: "Suivez l'encours, les retards et les statuts de chaque facture." },
   { icon: BellRing, title: "Scénarios de relance", desc: "Email, SMS et LRAR — simulés (J+1, J+8, J+15, J+45)." },
-  { icon: ShieldAlert, title: "Comptes sensibles & validation", desc: "Les gros comptes et factures > 10 000 € passent en validation humaine." },
+  { icon: ShieldAlert, title: "Comptes sensibles & validation", desc: "Les comptes sensibles bloquent toute relance automatique. Les relances fortes (LRAR) > 10 000 € nécessitent une validation humaine." },
   { icon: LayoutDashboard, title: "Dashboard PME", desc: "DSO, montant en retard, actions à mener — en un coup d'œil." },
   { icon: History, title: "Historique d'activité", desc: "Chaque relance et import est tracé et auditable." },
 ];

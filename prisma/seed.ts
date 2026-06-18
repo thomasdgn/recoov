@@ -151,7 +151,10 @@ async function main() {
   ];
 
   for (const s of invoiceSeeds) {
-    const requiresHumanValidation = s.amountCents > STRONG_ACTION_THRESHOLD_CENTS;
+    // requiresHumanValidation = true uniquement pour les factures non sensibles > seuil.
+    // Les factures sensibles sont bloquées par la règle de sensibilité AVANT le seuil montant :
+    // le moteur ne pose jamais requiresHumanValidation sur elles.
+    const requiresHumanValidation = s.amountCents > STRONG_ACTION_THRESHOLD_CENTS && !s.isSensitive;
     await prisma.invoice.create({
       data: {
         organizationId: org.id,
@@ -165,9 +168,9 @@ async function main() {
         status: s.status,
         isSensitive: s.isSensitive ?? false,
         requiresHumanValidation,
-        humanValidationStatus: requiresHumanValidation
-          ? HumanValidationStatus.pending
-          : HumanValidationStatus.not_required,
+        // humanValidationStatus reste not_required jusqu'à ce qu'une étape forte soit
+        // effectivement tentée par le moteur et bloquée (AMOUNT_THRESHOLD → pending).
+        humanValidationStatus: HumanValidationStatus.not_required,
       },
     });
   }
@@ -192,6 +195,7 @@ async function main() {
     include: { steps: true },
   });
   const stepJ1 = scenario.steps.find((s) => s.order === 1)!;
+  const stepJ45 = scenario.steps.find((s) => s.order === 4)!;
 
   // --- Relances historisées (toutes simulées) pour raconter une histoire ---
   const [invA, invB, invSensitive] = await Promise.all([
@@ -232,6 +236,42 @@ async function main() {
       },
     });
   }
+
+  // LRAR J+45 bloquée pour INV-2026-003 (Petit & Fils, 12 500 €) :
+  // relance forte au-dessus du seuil → démonstration que J+1 amiable passe (déjà envoyée)
+  // mais la LRAR est bloquée en validation humaine.
+  const lrarScheduledFor = new Date(invB.dueDate.getTime() + 45 * 24 * 60 * 60 * 1000);
+  await prisma.reminderEvent.create({
+    data: {
+      organizationId: org.id,
+      invoiceId: invB.id,
+      scenarioId: scenario.id,
+      stepId: stepJ45.id,
+      channel: ReminderChannel.lrar,
+      tone: ReminderTone.formal,
+      status: ReminderEventStatus.awaiting_validation,
+      scheduledFor: lrarScheduledFor,
+      skipReason: "AMOUNT_THRESHOLD",
+      payloadPreview: { channel: "lrar", note: "LRAR bloquée — validation humaine requise (seuil 10 000 €)" },
+    },
+  });
+  await prisma.invoice.update({
+    where: { id: invB.id },
+    data: {
+      requiresHumanValidation: true,
+      humanValidationStatus: HumanValidationStatus.pending,
+    },
+  });
+  await prisma.activityLog.create({
+    data: {
+      organizationId: org.id,
+      actorType: ActivityActorType.system,
+      entityType: "REMINDER",
+      entityId: invB.id,
+      action: "REMINDER_HELD",
+      metadata: { invoiceReference: invB.reference, reason: "AMOUNT_THRESHOLD", channel: "lrar" },
+    },
+  });
 
   // Une relance bloquée en validation humaine : compte sensible (Garnier, 15 000 €).
   await prisma.reminderEvent.create({
@@ -292,9 +332,10 @@ async function main() {
   console.log("✅ Seed terminé :");
   console.log(`   - 1 organisation (${org.name})`);
   console.log("   - 1 utilisateur, 3 débiteurs BTP/industriels (dont 1 compte sensible)");
-  console.log("   - 10 factures (dont des factures en retard et 2 > 10 000 €)");
-  console.log("   - 1 scénario standard (4 paliers)");
-  console.log("   - 2 relances envoyées (simulées) + 1 relance à valider (compte sensible)");
+  console.log("   - 10 factures (dont 2 > 10 000 € : 1 sensible Garnier, 1 avec LRAR bloquée Petit)");
+  console.log("   - 1 scénario standard (J+1 email, J+8 SMS, J+15 email ferme, J+45 LRAR)");
+  console.log("   - 2 relances amiables J+1 envoyées (simulées)");
+  console.log("   - 2 relances en attente : LRAR Petit (seuil 10 000 €) + email Garnier (sensible)");
 }
 
 main()

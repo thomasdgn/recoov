@@ -49,7 +49,16 @@ describe("decideReminderAction", () => {
       expect(decision).toEqual({ kind: "hold", reason: "AMOUNT_THRESHOLD" });
     });
 
-    it("n'affecte PAS une relance non forte au-dessus du seuil", () => {
+    it("envoie une relance amiable J+1 (non forte) même si le montant dépasse 10 000 €", () => {
+      // Règle produit : seules les relances fortes (LRAR, escalade) sont bloquées.
+      // Les rappels amiables initiaux (J+1 email, J+8 SMS, J+15 email) passent toujours.
+      const decision = decideReminderAction(
+        input({ amountCents: 1_250_000, stepIsStrongAction: false }),
+      );
+      expect(decision).toEqual({ kind: "send" });
+    });
+
+    it("n'affecte PAS une relance non forte, quel que soit le montant", () => {
       const decision = decideReminderAction(
         input({ amountCents: 5_000_000, stepIsStrongAction: false }),
       );

@@ -67,7 +67,7 @@ export default async function DemoPage() {
     {
       icon: BellRing,
       title: "5. Relances à valider",
-      desc: "Validez manuellement les relances bloquées (compte sensible ou montant > 10 000 €).",
+      desc: "Validez manuellement les relances bloquées : comptes sensibles (toute relance) ou relances fortes > 10 000 € (LRAR, escalade).",
       href: "/reminders/approval",
       cta: "Voir la file de validation",
     },

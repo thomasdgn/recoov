@@ -29,7 +29,7 @@ export const REMINDER_STATUS_LABELS: Record<string, string> = {
 
 export const HOLD_REASON_LABELS: Record<string, string> = {
   INVOICE_SENSITIVE: "Compte / facture sensible",
-  AMOUNT_THRESHOLD: "Montant > 10 000 €",
+  AMOUNT_THRESHOLD: "Relance forte > 10 000 € (LRAR / escalade)",
   MISSING_CONTACT: "Contact manquant",
   INVOICE_NOT_RELANCABLE: "Facture non relançable",
   INVOICE_PAID: "Facture payée",

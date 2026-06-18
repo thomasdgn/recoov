@@ -19,7 +19,9 @@
       "Bash(grep -rn \"channelsMode\" services app server prisma)",
       "Bash(docker --version)",
       "Bash(docker info *)",
-      "PowerShell($paths = @\\(\"$env:ProgramFiles\\\\Docker\\\\Docker\\\\Docker Desktop.exe\", \"$env:LOCALAPPDATA\\\\Docker\\\\Docker Desktop.exe\"\\); $exe = $paths | Where-Object { Test-Path $_ } | Select-Object -First 1; if \\($exe\\) { Start-Process $exe; \"Docker Desktop lancé : $exe\" } else { \"Docker Desktop.exe introuvable dans les chemins standards\" })"
+      "PowerShell($paths = @\\(\"$env:ProgramFiles\\\\Docker\\\\Docker\\\\Docker Desktop.exe\", \"$env:LOCALAPPDATA\\\\Docker\\\\Docker Desktop.exe\"\\); $exe = $paths | Where-Object { Test-Path $_ } | Select-Object -First 1; if \\($exe\\) { Start-Process $exe; \"Docker Desktop lancé : $exe\" } else { \"Docker Desktop.exe introuvable dans les chemins standards\" })",
+      "Bash(node -e \"const s=require\\('./package.json'\\).scripts; for \\(const k of ['build','start','db:deploy','db:seed','db:generate','db:validate']\\) console.log\\(k.padEnd\\(14\\), '=>', s[k]||'\\(absent\\)'\\)\")",
+      "Bash(npm test *)"
     ]
   }
 }

@@ -78,7 +78,7 @@ export default async function DashboardPage() {
         <StatCard
           title="Validation humaine"
           value={data.humanValidationCount}
-          hint="Factures > 10 000 € à valider"
+          hint="Factures avec relance forte > 10 000 € en attente de validation"
           icon={UserCheck}
         />
       </div>
