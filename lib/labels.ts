@@ -35,6 +35,19 @@ export const HOLD_REASON_LABELS: Record<string, string> = {
   INVOICE_PAID: "Facture payée",
 };
 
+export const SENSITIVE_LEVEL_LABELS: Record<string, string> = {
+  monitored: "Surveillé",
+  manual_validation: "Validation manuelle",
+  blocked: "Bloqué",
+};
+
+export const HUMAN_VALIDATION_STATUS_LABELS: Record<string, string> = {
+  not_required: "Non requis",
+  pending: "En attente",
+  approved: "Approuvée",
+  rejected: "Rejetée",
+};
+
 export const ACTIVITY_ACTION_LABELS: Record<string, string> = {
   CSV_IMPORTED: "Import CSV",
   REMINDER_SENT: "Relance envoyée (simulée)",

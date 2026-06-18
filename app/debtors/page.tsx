@@ -3,6 +3,7 @@ import { prisma } from "@/server/db";
 import { getCurrentOrgId } from "@/server/auth/context";
 import { UNPAID_STATUSES } from "@/services/reminders";
 import { formatCents } from "@/lib/format";
+import { SENSITIVE_LEVEL_LABELS } from "@/lib/labels";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -81,7 +82,7 @@ export default async function DebtorsPage() {
                       <TableCell>
                         {d.sensitive ? (
                           <Badge className="border-transparent bg-amber-100 text-amber-800" variant="secondary">
-                            <ShieldAlert className="mr-1 size-3" /> {d.sensitive.level}
+                            <ShieldAlert className="mr-1 size-3" /> {SENSITIVE_LEVEL_LABELS[d.sensitive.level] ?? d.sensitive.level}
                           </Badge>
                         ) : (
                           "—"

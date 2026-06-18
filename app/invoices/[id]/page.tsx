@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/server/db";
 import { calculateNextReminder } from "@/services/reminders";
 import { formatCents } from "@/lib/format";
-import { CHANNEL_LABELS, HOLD_REASON_LABELS, formatDate } from "@/lib/labels";
+import { CHANNEL_LABELS, HOLD_REASON_LABELS, HUMAN_VALIDATION_STATUS_LABELS, formatDate } from "@/lib/labels";
 import { InvoiceStatusBadge, ReminderStatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,7 +49,9 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
               <InvoiceStatusBadge status={invoice.status} />
               {invoice.isSensitive && <Badge variant="outline">Sensible</Badge>}
               {invoice.requiresHumanValidation && (
-                <Badge variant="destructive">Validation humaine ({invoice.humanValidationStatus})</Badge>
+                <Badge variant="destructive">
+                  Validation humaine — {HUMAN_VALIDATION_STATUS_LABELS[invoice.humanValidationStatus] ?? invoice.humanValidationStatus}
+                </Badge>
               )}
             </div>
           </div>

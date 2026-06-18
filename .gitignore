@@ -44,11 +44,3 @@ next-env.d.ts
 
 # prisma generated client
 /lib/generated
-
-.vercel
-.env*
-# .env.vercel (et tous les .env) restent ignorés ; on garde uniquement le modèle :
-!.env.example
-
-.vercel
-.env*
