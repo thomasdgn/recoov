@@ -73,26 +73,55 @@ Puis lancez le **premier déploiement** (Deploy).
 
 ---
 
-## 5. Appliquer les migrations (depuis votre machine, contre la base hébergée)
-Prisma `migrate deploy` n'a pas besoin de tourner sur Vercel ; on l'applique une fois en pointant la base de prod. Remplacez les `<...>` :
+## 5. Appliquer le schéma + seed à la base distante — **recommandé** (`vercel env pull`)
 
+> Cette étape corrige l'erreur **Prisma P2021 — « The table `public.Organization` does not exist »** :
+> les tables n'existent pas encore sur la base Neon. À faire **une fois**, depuis votre machine
+> (pas de Docker, pas la base locale). **Jamais `migrate dev` sur la base distante.**
+
+**PowerShell (Windows) :**
 ```powershell
-# PowerShell — valeurs fournies en ligne, NON committées
-$env:DATABASE_URL="<URL_POOLEE>"; $env:DIRECT_URL="<URL_DIRECTE>"; npm run db:deploy
+# 1. Lier le dossier au projet Vercel (une seule fois)
+npx vercel link
+
+# 2. Récupérer les variables de PRODUCTION dans .env.vercel (fichier git-ignored)
+npx vercel env pull .env.vercel --environment=production
+
+# 3. Charger DATABASE_URL + DIRECT_URL depuis .env.vercel dans la session courante
+Get-Content .env.vercel | ForEach-Object {
+  if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$') {
+    Set-Item -Path ("Env:" + $matches[1]) -Value ($matches[2].Trim('"'))
+  }
+}
+
+# 4. Appliquer les migrations à la base distante
+npx prisma migrate deploy
+
+# 5. Charger les données de démo
+npx prisma db seed
 ```
+
+**bash (macOS / Linux) :**
 ```bash
-# bash équivalent
-DATABASE_URL="<URL_POOLEE>" DIRECT_URL="<URL_DIRECTE>" npm run db:deploy
+npx vercel link
+npx vercel env pull .env.vercel --environment=production
+set -a; . ./.env.vercel; set +a
+npx prisma migrate deploy
+npx prisma db seed
 ```
-Attendu : `All migrations have been applied`.
 
----
+Attendu : `All migrations have been applied`, puis `✅ Seed terminé`
+(Métallerie Dupont, 3 débiteurs, 10 factures, 1 relance à valider…).
 
-## 6. Seed la base (une seule fois)
+> - `DIRECT_URL` **doit** être définie côté Vercel : `migrate deploy` n'utilise pas le pooler.
+> - `.env.vercel` est **ignoré par Git** — ne le committez jamais.
+> - `prisma db seed` fonctionne car la seed est déclarée dans `prisma.config.ts` (`migrations.seed`).
+
+### Alternative — valeurs en ligne (sans `vercel env pull`)
 ```powershell
+$env:DATABASE_URL="<URL_POOLEE>"; $env:DIRECT_URL="<URL_DIRECTE>"; npm run db:deploy
 $env:DATABASE_URL="<URL_POOLEE>"; $env:DIRECT_URL="<URL_DIRECTE>"; npm run db:seed
 ```
-Attendu : `✅ Seed terminé` (Métallerie Dupont, 3 débiteurs, 10 factures, 1 relance à valider…).
 
 ---
 
