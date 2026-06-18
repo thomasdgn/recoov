@@ -1,0 +1,362 @@
+// Schéma Prisma — MVP Recoov
+// Règles de référence : montants en CENTIMES (Int), multi-tenant par organizationId.
+// learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================
+//  ENUMS
+// ============================================================
+
+enum UserRole {
+  owner
+  admin
+  member
+}
+
+/// Cycle de vie d'une facture côté recouvrement.
+enum InvoiceStatus {
+  draft
+  pending
+  overdue
+  in_reminder
+  disputed
+  paid
+  escalated
+  archived
+}
+
+/// Canal d'une étape / d'un événement de relance.
+enum ReminderChannel {
+  email
+  sms
+  lrar
+}
+
+/// Ton de la relance (du plus amiable au plus formel).
+enum ReminderTone {
+  friendly
+  neutral
+  firm
+  formal
+}
+
+/// Statut d'un événement de relance (historisé).
+enum ReminderEventStatus {
+  scheduled
+  simulated
+  sent
+  failed
+  skipped
+  cancelled
+  awaiting_validation
+}
+
+/// Statut d'un import CSV.
+enum CsvImportStatus {
+  pending
+  processing
+  completed
+  partially_imported
+  failed
+}
+
+/// Niveau de protection d'un compte sensible.
+enum SensitiveAccountLevel {
+  monitored // surveillé, relances normales mais loguées
+  manual_validation // chaque relance doit être validée manuellement
+  blocked // aucune relance automatique
+}
+
+/// Statut d'une promesse de paiement.
+enum PaymentPromiseStatus {
+  pending
+  kept
+  broken
+  cancelled
+}
+
+/// Validation humaine requise (factures fortes, > seuil légal interne).
+enum HumanValidationStatus {
+  not_required
+  pending
+  approved
+  rejected
+}
+
+enum ActivityActorType {
+  system
+  user
+}
+
+// ============================================================
+//  TENANT & UTILISATEURS
+// ============================================================
+
+model Organization {
+  id            String   @id @default(cuid())
+  name          String
+  siren         String?
+  dsoTargetDays Int? // objectif DSO du dirigeant
+  channelsMode  String   @default("sandbox") // "sandbox" | "live"
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  users             User[]
+  debtorCompanies   DebtorCompany[]
+  invoices          Invoice[]
+  csvImports        CsvImport[]
+  scenarios         ReminderScenario[]
+  reminderEvents    ReminderEvent[]
+  sensitiveAccounts SensitiveAccount[]
+  paymentPromises   PaymentPromise[]
+  activityLogs      ActivityLog[]
+}
+
+model User {
+  id             String   @id @default(cuid())
+  organizationId String
+  email          String   @unique
+  name           String?
+  hashedPassword String? // l'auth sera câblée à l'étape dédiée
+  role           UserRole @default(member)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  csvImports        CsvImport[]
+  sensitiveAccounts SensitiveAccount[] @relation("SensitiveAccountCreatedBy")
+  approvedInvoices  Invoice[]          @relation("InvoiceStrongActionApprovedBy")
+  activityLogs      ActivityLog[]
+
+  @@index([organizationId])
+}
+
+// ============================================================
+//  DÉBITEURS & FACTURES
+// ============================================================
+
+model DebtorCompany {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  siret          String? // SIRET (14 chiffres) du débiteur
+  email          String?
+  phone          String?
+  addressLine    String?
+  postalCode     String?
+  city           String?
+  country        String   @default("FR")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoices         Invoice[]
+  sensitiveAccount SensitiveAccount?
+
+  @@index([organizationId])
+}
+
+model Invoice {
+  id              String  @id @default(cuid())
+  organizationId  String // dénormalisé pour le scoping/index multi-tenant
+  debtorCompanyId String
+  csvImportId     String? // import qui a créé la facture (null si saisie manuelle)
+
+  reference   String
+  amountCents Int // montant TTC en centimes
+  paidCents   Int           @default(0)
+  currency    String        @default("EUR")
+  issueDate   DateTime
+  dueDate     DateTime
+  status      InvoiceStatus @default(pending)
+
+  isSensitive Boolean @default(false) // marquage facture sensible
+
+  // Règle métier : une facture > seuil (10 000 €) exige une validation
+  // humaine avant toute « relance forte » (LRAR, mise en demeure).
+  requiresHumanValidation  Boolean               @default(false)
+  humanValidationStatus    HumanValidationStatus @default(not_required)
+  strongActionApprovedAt   DateTime?
+  strongActionApprovedById String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  organization           Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  debtorCompany          DebtorCompany @relation(fields: [debtorCompanyId], references: [id], onDelete: Cascade)
+  csvImport              CsvImport?    @relation(fields: [csvImportId], references: [id], onDelete: SetNull)
+  strongActionApprovedBy User?         @relation("InvoiceStrongActionApprovedBy", fields: [strongActionApprovedById], references: [id], onDelete: SetNull)
+
+  reminderEvents  ReminderEvent[]
+  paymentPromises PaymentPromise[]
+
+  @@unique([organizationId, reference]) // référence unique par organisation
+  @@index([organizationId, status])
+  @@index([debtorCompanyId])
+  @@index([dueDate])
+  @@index([csvImportId])
+}
+
+// ============================================================
+//  IMPORT CSV
+// ============================================================
+
+model CsvImport {
+  id             String          @id @default(cuid())
+  organizationId String
+  createdById    String?
+  filename       String
+  status         CsvImportStatus @default(pending)
+  totalRows      Int             @default(0)
+  importedRows   Int             @default(0)
+  errorRows      Int             @default(0)
+  errors         Json? // [{ line, field, message }]
+  createdAt      DateTime        @default(now())
+  completedAt    DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  invoices     Invoice[]
+
+  @@index([organizationId, status])
+}
+
+// ============================================================
+//  MOTEUR DE RELANCE
+// ============================================================
+
+model ReminderScenario {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  description    String?
+  isActive       Boolean  @default(true)
+  isDefault      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  steps          ReminderStep[]
+  reminderEvents ReminderEvent[]
+
+  @@index([organizationId])
+}
+
+model ReminderStep {
+  id             String          @id @default(cuid())
+  scenarioId     String
+  order          Int // 1, 2, 3, 4...
+  offsetDays     Int // J+X après échéance
+  channel        ReminderChannel
+  tone           ReminderTone    @default(neutral)
+  label          String
+  templateKey    String // clé de template mockable
+  isStrongAction Boolean         @default(false) // déclenche la validation humaine si facture > seuil
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  scenario       ReminderScenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  reminderEvents ReminderEvent[]
+
+  @@unique([scenarioId, order])
+  @@index([scenarioId])
+}
+
+model ReminderEvent {
+  id             String              @id @default(cuid())
+  organizationId String
+  invoiceId      String
+  scenarioId     String?
+  stepId         String?
+  channel        ReminderChannel
+  status         ReminderEventStatus @default(scheduled)
+  tone           ReminderTone?
+  scheduledFor   DateTime
+  sentAt         DateTime?
+  simulated      Boolean             @default(false) // true = aucun envoi réel (sandbox)
+  skipReason     String? // ex: DEBTOR_SENSITIVE, INVOICE_PAID, AWAITING_HUMAN_VALIDATION
+  providerRef    String? // identifiant retourné par l'adapter (mock)
+  payloadPreview Json? // aperçu du message simulé
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoice      Invoice           @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  scenario     ReminderScenario? @relation(fields: [scenarioId], references: [id], onDelete: SetNull)
+  step         ReminderStep?     @relation(fields: [stepId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([invoiceId])
+  @@index([status])
+  @@index([scheduledFor])
+}
+
+// ============================================================
+//  COMPTES SENSIBLES & PROMESSES DE PAIEMENT
+// ============================================================
+
+model SensitiveAccount {
+  id              String                @id @default(cuid())
+  organizationId  String
+  debtorCompanyId String                @unique // un débiteur = au plus un statut sensible
+  level           SensitiveAccountLevel @default(manual_validation)
+  reason          String?
+  createdById     String?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  organization  Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  debtorCompany DebtorCompany @relation(fields: [debtorCompanyId], references: [id], onDelete: Cascade)
+  createdBy     User?         @relation("SensitiveAccountCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+}
+
+model PaymentPromise {
+  id             String               @id @default(cuid())
+  organizationId String
+  invoiceId      String
+  amountCents    Int
+  promisedDate   DateTime
+  status         PaymentPromiseStatus @default(pending)
+  note           String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoice      Invoice      @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@index([organizationId, status])
+}
+
+// ============================================================
+//  JOURNAL D'ACTIVITÉ (audit)
+// ============================================================
+
+model ActivityLog {
+  id             String            @id @default(cuid())
+  organizationId String
+  actorType      ActivityActorType @default(system)
+  actorUserId    String?
+  entityType     String // INVOICE | DEBTOR | REMINDER | IMPORT...
+  entityId       String
+  action         String // IMPORTED | REMINDER_SENT | MARKED_SENSITIVE...
+  metadata       Json?
+  createdAt      DateTime          @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actorUser    User?        @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([entityType, entityId])
+}

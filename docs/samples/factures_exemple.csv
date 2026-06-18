@@ -1,0 +1,8 @@
+debtor_name,debtor_siret,debtor_email,debtor_phone,invoice_number,invoice_amount,invoice_issue_date,invoice_due_date,invoice_currency,is_sensitive
+Atelier Martin SARL,12345678900012,compta@atelier-martin.fr,+33123456789,INV-2026-101,"1 200,00",2026-04-01,2026-05-01,EUR,false
+Boulangerie Petit & Fils,44455566600025,contact@petit-fils.fr,0198765432,INV-2026-102,850.50,2026-03-15,2026-03-30,EUR,oui
+Construction Garnier SAS,77788899900038,finance@garnier-btp.fr,+33156789012,INV-2026-103,"12 500,00",2026-02-01,2026-03-01,EUR,false
+Atelier Martin SARL,12345678900012,compta@atelier-martin.fr,+33123456789,INV-2026-104,990,2026-04-10,2026-04-25,,false
+Société Sans Montant,,contact@exemple.fr,,INV-2026-105,montant-invalide,2026-04-01,2026-05-01,EUR,false
+Débiteur Date KO,,,,INV-2026-106,500,2026-13-99,2026-05-01,EUR,non
+Doublon SARL,,,,INV-2026-101,300,2026-04-01,2026-05-01,EUR,false

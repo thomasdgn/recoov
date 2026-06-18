@@ -1,0 +1,25 @@
+# PostgreSQL local pour le développement Recoov.
+# Démarrer :  docker compose up -d
+# Arrêter  :  docker compose down        (les données sont conservées)
+# Réinitialiser : docker compose down -v  (supprime le volume de données)
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: recoov-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: recoov
+      POSTGRES_PASSWORD: recoov
+      POSTGRES_DB: recoov
+    ports:
+      - "5432:5432"
+    volumes:
+      - recoov_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recoov -d recoov"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  recoov_pgdata:

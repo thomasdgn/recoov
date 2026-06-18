@@ -4,7 +4,22 @@
       "Bash(npm --version)",
       "Bash(npx --yes create-next-app@latest . --typescript --tailwind --eslint --app --no-src-dir --import-alias \"@/*\" --use-npm --no-turbopack --yes)",
       "Bash(mv CLAUDE.md ../_CLAUDE_tmp.md)",
-      "Bash(mv ../_CLAUDE_tmp.md CLAUDE.md)"
+      "Bash(mv ../_CLAUDE_tmp.md CLAUDE.md)",
+      "Bash(npm install *)",
+      "Bash(npx prisma *)",
+      "Bash(npx --yes shadcn@latest init --base-color slate --yes)",
+      "Bash(npx --yes shadcn@latest init --help)",
+      "Bash(npx --yes shadcn@latest init -d -y)",
+      "Bash(npm run *)",
+      "Bash(node -e \"try{require.resolve\\('dotenv'\\);console.log\\('dotenv: OK'\\)}catch\\(e\\){console.log\\('dotenv: MISSING'\\)}; try{require.resolve\\('tsx'\\);console.log\\('tsx: OK'\\)}catch\\(e\\){console.log\\('tsx: MISSING'\\)}\")",
+      "Bash(npx --yes shadcn@latest add table card badge alert input label -y)",
+      "Bash(npx tsx *)",
+      "mcp__Claude_Preview__preview_start",
+      "Bash(grep -rn \"siren\" services app prisma/seed.ts prisma/schema.prisma)",
+      "Bash(grep -rn \"channelsMode\" services app server prisma)",
+      "Bash(docker --version)",
+      "Bash(docker info *)",
+      "PowerShell($paths = @\\(\"$env:ProgramFiles\\\\Docker\\\\Docker\\\\Docker Desktop.exe\", \"$env:LOCALAPPDATA\\\\Docker\\\\Docker Desktop.exe\"\\); $exe = $paths | Where-Object { Test-Path $_ } | Select-Object -First 1; if \\($exe\\) { Start-Process $exe; \"Docker Desktop lancé : $exe\" } else { \"Docker Desktop.exe introuvable dans les chemins standards\" })"
     ]
   }
 }
